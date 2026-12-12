@@ -26,6 +26,36 @@ export const slideSchema = z.object({
 });
 
 /** Cleans one slide from a model: known type, tidy text, limits applied, nothing undefined. */
+const NUMBER_RE = /((?:about|around|over|under|nearly|up to)\s+)?((?:rs\.?|pkr|usd|\$|€|£)\s?)?\d[\d.,]*\s?(?:%|x|k|m|bn|million|billion|thousand|lakh|crore|kw|mw|kwh|years?|months?|weeks?|days?|hours?|minutes?|schools?|people|students?)?(?![a-z])/i;
+const JOINERS = new Set(['through', 'including', 'from', 'per', 'in', 'for', 'with', 'by', 'of', 'at', 'to', 'over', 'after']);
+
+/**
+ * A key number should read at a glance. When a value carries a whole phrase
+ * ("Rs 1.4 million per kit including batteries"), keep the number and its unit as the value
+ * and move the rest of the words that the label does not already say into the label.
+ */
+export function shortenStat(stat) {
+  if (!stat.value || stat.value.length <= LIMITS.statValueChars) return stat;
+  const m = stat.value.match(NUMBER_RE);
+  if (!m) return stat;
+  let value = m[0].trim().replace(/\s+million$/i, 'M').replace(/\s+billion$/i, 'B').replace(/\s+thousand$/i, 'K');
+  value = value.charAt(0).toUpperCase() + value.slice(1);
+  if (value.length > LIMITS.statValueChars) return stat;
+  const known = new Set(stat.label.toLowerCase().split(/\s+/));
+  const rest = `${stat.value.slice(0, m.index)} ${stat.value.slice(m.index + m[0].length)}`
+    .split(/\s+/)
+    .filter((w) => w && !known.has(w.toLowerCase()));
+  while (rest.length && JOINERS.has(rest[rest.length - 1].toLowerCase())) rest.pop();
+  // Drop a leading word that only qualifies the number, now that the number has moved.
+  while (rest.length && /^(about|around|over|under|nearly)$/i.test(rest[0])) rest.shift();
+  // A second number means the value holds a comparison; leave it for the content agent to rewrite.
+  if (rest.some((w) => /\d/.test(w))) return stat;
+  if (!rest.length) return { value, label: stat.label };
+  const extra = rest.join(' ');
+  const glue = JOINERS.has(rest[0].toLowerCase()) ? ' ' : ', ';
+  return { value, label: `${stat.label}${glue}${extra.charAt(0).toLowerCase()}${extra.slice(1)}` };
+}
+
 export function normalizeSlide(raw, index) {
   const parsed = slideSchema.safeParse(raw || {});
   const s = parsed.success ? parsed.data : {};
@@ -38,7 +68,7 @@ export function normalizeSlide(raw, index) {
     subtitle: tidy(s.subtitle),
     byline: tidy(s.byline),
     bullets: (s.bullets || []).map(tidy).filter(Boolean),
-    stats: (s.stats || []).map((x) => ({ value: tidy(x.value), label: tidy(x.label) })).filter((x) => x.value && x.label).slice(0, LIMITS.statsPerSlide),
+    stats: (s.stats || []).map((x) => shortenStat({ value: tidy(x.value), label: tidy(x.label) })).filter((x) => x.value && x.label).slice(0, LIMITS.statsPerSlide),
     columns: (s.columns || [])
       .map((c) => ({ heading: tidy(c.heading), bullets: (c.bullets || []).map(tidy).filter(Boolean) }))
       .filter((c) => c.heading)

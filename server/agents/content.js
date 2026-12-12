@@ -9,7 +9,8 @@ const SLIDE_FORMAT = `Each slide is one of these types:
 - cover: title, subtitle (one line on what the talk is about), byline (presenter, team or date, only if the user gave it)
 - section: title and an optional one line subtitle, used to open a new part of a longer deck
 - bullets: title, optional subtitle (one lead sentence), and 2 to ${LIMITS.bulletsPerSlide} short points
-- stats: title, optional subtitle, and 2 to 4 numbers from the material, each {"value": "42%", "label": "short plain label"}
+- stats: title, optional subtitle, and 2 to 4 numbers from the material, each {"value": "42%", "label": "short plain label"}.
+  The value is only the number and its unit, at most ${LIMITS.statValueChars} characters, such as "Rs 1.4M", "86%" or "4 years". Everything else goes in the label.
 - comparison: title and exactly two columns, each {"heading": "...", "bullets": [1 or 2 short points]}
 - quote: a real quote from the material only: {"text": "...", "attribution": "who said it"}
 - closing: title (for example the next steps or the ask) and up to 3 short points

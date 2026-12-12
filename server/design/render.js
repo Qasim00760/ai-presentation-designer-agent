@@ -211,7 +211,7 @@ export function mermaidConfig(theme, box = { w: 960, h: 440 }) {
     securityLevel: 'strict',
     fontFamily: theme.fonts.body,
     htmlLabels: false,
-    flowchart: { htmlLabels: false, curve: 'basis', padding: 20, nodeSpacing: 50, rankSpacing: 60, useMaxWidth: false, wrappingWidth: 200 },
+    flowchart: { htmlLabels: false, curve: 'basis', padding: 28, nodeSpacing: 60, rankSpacing: 72, useMaxWidth: false, wrappingWidth: 200 },
     xyChart: {
       useMaxWidth: false,
       // Charts are drawn at the size of their box, so their labels keep the body text size.

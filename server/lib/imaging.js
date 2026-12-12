@@ -12,7 +12,7 @@ export async function inspect(buffer) {
  * Crops a photo to the exact aspect ratio of a box (never stretches), sizes it for a sharp
  * result at 2x, and applies the theme's corner radius. Returns the file and its sharpness ratio.
  */
-export async function fitToBox(buffer, box, { radius = 0, scale = 2, position = 'attention' } = {}) {
+export async function fitToBox(buffer, box, { radius = 0, scale = 2, position = 'attention', matte = null } = {}) {
   const meta = await sharp(buffer).metadata();
   const targetRatio = box.w / box.h;
   // Largest crop of the source that has the box's aspect ratio.
@@ -30,9 +30,15 @@ export async function fitToBox(buffer, box, { radius = 0, scale = 2, position = 
     const r = Math.round(radius * (outW / box.w));
     const mask = Buffer.from(`<svg width="${outW}" height="${outH}"><rect x="0" y="0" width="${outW}" height="${outH}" rx="${r}" ry="${r}" fill="#fff"/></svg>`);
     img = img.ensureAlpha().composite([{ input: mask, blend: 'dest-in' }]);
-    format = 'png';
+    if (matte) {
+      // Fill the cut corners with the slide color and keep a small JPEG; a transparent PNG
+      // of a photo is several times larger and looks the same on a plain background.
+      img = sharp(await img.png().toBuffer()).flatten({ background: matte });
+    } else {
+      format = 'png';
+    }
   }
-  const out = format === 'png' ? await img.png({ compressionLevel: 9 }).toBuffer() : await img.jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+  const out = format === 'png' ? await img.png({ compressionLevel: 9 }).toBuffer() : await img.jpeg({ quality: 82, mozjpeg: true }).toBuffer();
   return {
     buffer: out,
     format,

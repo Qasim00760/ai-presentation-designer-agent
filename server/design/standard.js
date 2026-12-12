@@ -47,6 +47,7 @@ export const LIMITS = {
   bulletsPerSlide: 5,
   bulletWords: 14,
   statsPerSlide: 4,
+  statValueChars: 14, // a key number reads at a glance: "Rs 1.4M", "86%", "4 years"
   minSlides: 4,
   maxSlides: 16,
   maxImageShare: 0.5, // at most half the slides carry a photo

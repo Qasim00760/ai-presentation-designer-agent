@@ -81,6 +81,9 @@ export function contentRuleIssues(slides, brief) {
       if (wordCount(b) > LIMITS.bulletWords) issues.push({ slide: s.id, problem: `Point "${b.slice(0, 50)}" is ${wordCount(b)} words; keep points under ${LIMITS.bulletWords} words.` });
     }
     if (['bullets', 'closing'].includes(s.type) && !(s.bullets || []).length && !s.subtitle) issues.push({ slide: s.id, problem: 'Content slide has no points.' });
+    for (const x of s.stats || []) {
+      if (x.value.length > LIMITS.statValueChars) issues.push({ slide: s.id, problem: `Key number "${x.value.slice(0, 40)}" is too long; keep only the number and unit in the value and move the rest to the label.` });
+    }
     const colLines = (s.columns || []).reduce((n, c) => n + (c.bullets || []).length, 0);
     if (s.type === 'comparison' && colLines > 4) issues.push({ slide: s.id, problem: 'Two column slide has more than 4 points in total; keep at most 2 per column.' });
     for (const note of languageIssues(s)) issues.push({ slide: s.id, problem: note });

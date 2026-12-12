@@ -163,6 +163,16 @@ async function diagramText(ctx, slide) {
   const res = await stack(ctx, blocks, { x: colX(0), y: ZONES.content.y, w: spanW(4) });
   const box = { x: colX(4), y: ZONES.content.y, w: spanW(8), h: ZONES.content.h };
   const diagramEl = await ctx.placeDiagram(slide, box, `${slide.id}-diagram`, { align: 'center' });
+  // A long, flat diagram (a row of steps) is cramped beside the text. Put the text across the
+  // top and give the diagram the full width below it, centered in the space that is left.
+  if (diagramEl.w / diagramEl.h > 2.5) {
+    const top = await stack(ctx, blocks, { x: colX(0), y: ZONES.content.y, w: spanW(10) });
+    const y = top.bottom + 48;
+    const wide = { x: colX(0), y, w: spanW(12), h: CONTENT_BOTTOM - y };
+    const el = await ctx.placeDiagram(slide, wide, `${slide.id}-diagram`, { align: 'center' });
+    elements.push(...top.elements, el);
+    return { elements, contentBottom: Math.max(top.bottom, el.y + el.h) };
+  }
   // Line the diagram up with the text beside it: a short diagram sits level with the text's
   // middle, a tall one starts at the top of the content area like the text does.
   const textMiddle = ZONES.content.y + (res.bottom - ZONES.content.y) / 2;

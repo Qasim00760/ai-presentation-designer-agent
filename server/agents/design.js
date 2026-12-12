@@ -57,7 +57,7 @@ export function layoutContext({ deckId, themeId, state, files, version }) {
       const info = state.images[slide.id];
       const source = await files.get(info.chosen.key);
       const radius = bleed ? 0 : theme.imageRadius;
-      const out = await fitToBox(source, box, { radius });
+      const out = await fitToBox(source, box, { radius, matte: theme.colors.background });
       const key = `${deckId}/v${version}/${slide.id}-photo-${box.w}x${box.h}.${out.format === 'png' ? 'png' : 'jpg'}`;
       await files.put(key, out.buffer, out.format === 'png' ? 'image/png' : 'image/jpeg');
       return { id, type: 'image', role: 'photo', x: box.x, y: box.y, w: box.w, h: box.h, src: key, radius, sharpness: Math.round(out.sharpness * 100) / 100, bleed };
