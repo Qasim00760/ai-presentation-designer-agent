@@ -6,7 +6,7 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 300,
-      "includeFiles": "{server/assets/**,node_modules/@sparticuz/chromium/bin/**}"
+      "includeFiles": "{server/assets/**,node_modules/@sparticuz/chromium/bin/**,node_modules/pptxgenjs/package.json,node_modules/pptxgenjs/dist/pptxgen.cjs.js}"
     }
   },
   "rewrites": [
