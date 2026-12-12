@@ -29,7 +29,7 @@ ${Object.values(THEMES)
 
 Return JSON:
 {
-  "title": "deck title, plain words, at most 8 words",
+  "title": "deck title, plain words, at most 8 words, sentence case, no dashes",
   "purpose": "one sentence: what this presentation is for",
   "audience": "who will watch it",
   "tone": "for example: formal and calm, warm and practical",
