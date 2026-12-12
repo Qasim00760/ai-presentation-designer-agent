@@ -1,0 +1,46 @@
+{
+  "name": "ai-presentation-designer-agent",
+  "version": "1.0.0",
+  "description": "A team of AI agents that turns a prompt and your notes into a finished, fully editable PowerPoint presentation.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "node --watch --env-file-if-exists=.env server/index.js",
+    "dev:web": "vite",
+    "build": "node scripts/copy-mermaid.js && vite build",
+    "preview": "vite preview",
+    "deck": "node --env-file-if-exists=.env server/scripts/make-deck.js",
+    "test": "node --test server/tests/*.test.js",
+    "postinstall": "node scripts/copy-mermaid.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@google/genai": "^1.6.0",
+    "@sparticuz/chromium": "^158.0.1",
+    "@supabase/supabase-js": "^2.120.0",
+    "express": "^5.3.0",
+    "groq-sdk": "^1.6.0",
+    "jszip": "^3.10.1",
+    "mermaid": "^12.4.1",
+    "pptxgenjs": "^4.0.1",
+    "puppeteer-core": "^25.0.0",
+    "sharp": "^0.34.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^9.2.0",
+    "lucide-react": "^1.90.0",
+    "pdfjs-dist": "^5.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.2"
+  }
+}
