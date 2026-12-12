@@ -12,7 +12,7 @@ const MERMAID_RULES = `Mermaid rules:
   * "flowchart LR" or "flowchart TD" for a process, a sequence of steps, a structure or a timeline (one node per date or phase, left to right)
   * "xychart-beta" with one bar series for numbers that the slide states, for example: xychart-beta / x-axis [Q1, Q2, Q3] / y-axis "Orders" 0 --> 100 / bar [30, 45, 62]
   * "pie" for shares of a whole that add up to 100, at most 4 slices
-- At most 7 nodes in a flowchart, each label at most 4 words. Use node shapes A[Label] and decisions B{Question?} only.
+- A flowchart has 3 to 7 nodes, each label at most 4 words. Two boxes and an arrow say nothing the text does not, so skip that slide. Use node shapes A[Label] and decisions B{Question?} only.
 - Labels in plain words. No styling, no classDef, no style lines, no colors, no icons, no emoji, no HTML, no quotes inside labels, no dash punctuation.
 - Only facts and numbers from the slide. Never invent data for a chart.`;
 
@@ -101,6 +101,10 @@ export async function buildDiagrams({ theme, slides, onActivity = () => {} }) {
     const slide = slides.find((s) => s.id === pick.slide);
     let layout = pick.layout === 'diagram' ? 'diagram' : 'diagram_text';
     let code = cleanCode(pick.code);
+    if (kindOf(code) === 'flowchart' && nodeCount(code) < 3) {
+      log.push(`${slide.id}: dropped the diagram, a flowchart with fewer than 3 steps explains nothing the text does not.`);
+      continue;
+    }
     onActivity(`Rendering a diagram for slide ${slide.id}`);
     let attempt = await tryRender(theme, code, layout);
     // Too small to read beside the text: try the full width before rewriting the code.

@@ -2,7 +2,7 @@
 // other agent's work before the pipeline moves on. It sends specific problems back to the agent
 // responsible instead of letting weak work continue.
 import { askJson } from '../lib/llm.js';
-import { languageIssues, similarity, wordCount } from '../lib/text.js';
+import { languageIssues, similarity, tidy, wordCount } from '../lib/text.js';
 import { LIMITS, THEMES, WRITING_RULES, standardAsText } from '../design/standard.js';
 import { clip, deckAsText } from './shared.js';
 
@@ -48,7 +48,7 @@ export async function plan({ prompt, material, options }) {
   const { data, provider } = await askJson({ role: 'orchestrator', system: PLAN_SYSTEM, user, temperature: 0.3 });
   const count = Math.min(max, Math.max(min, Number(data.slide_count) || Math.round((min + max) / 2)));
   const brief = {
-    title: String(data.title || '').trim() || 'Presentation',
+    title: tidy(data.title) || 'Presentation',
     purpose: String(data.purpose || ''),
     audience: String(data.audience || options.audience || ''),
     tone: String(data.tone || 'clear and plain'),
