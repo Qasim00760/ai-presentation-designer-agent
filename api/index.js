@@ -13,6 +13,12 @@ export default async function handler(req, res) {
     console.error(err);
     res.statusCode = 500;
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ error: `The server could not start: ${err.message}` }));
+    // The first lines of the stack name the file that failed, which is what a deploy problem needs.
+    const where = String(err.stack || '')
+      .split('\n')
+      .slice(0, 4)
+      .map((l) => l.replace(/^\s+/, '').replace(/\/var\/task\//g, ''))
+      .join(' | ');
+    res.end(JSON.stringify({ error: `The server could not start: ${err.message}`, where }));
   }
 }
