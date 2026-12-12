@@ -15,7 +15,7 @@
     "postinstall": "node scripts/copy-mermaid.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "dependencies": {
     "@google/genai": "^1.6.0",

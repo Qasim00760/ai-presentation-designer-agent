@@ -1,10 +1,14 @@
 // Export agent. Builds a real .pptx file from the structured description: every text box,
 // photo, diagram and shape becomes its own editable element at the exact position and size it
 // was designed at. It then opens the finished file and checks every element before calling it done.
-import PptxGenJS from 'pptxgenjs';
+import { createRequire } from 'node:module';
 import JSZip from 'jszip';
 import { LINE_HEIGHT, PX_PER_IN, SIZES, getTheme } from '../design/standard.js';
 import { BULLET_INDENT } from '../design/render.js';
+
+// pptxgenjs ships its ES build as a .js file without "type": "module", which some Node versions
+// refuse to load, so the CommonJS build is used.
+const PptxGenJS = createRequire(import.meta.url)('pptxgenjs');
 
 const EMU_PER_PX = 914400 / PX_PER_IN; // 9525
 const inch = (px) => px / PX_PER_IN;
