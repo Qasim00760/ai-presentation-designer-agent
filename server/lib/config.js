@@ -1,5 +1,6 @@
 // Reads settings from environment variables. Nothing secret is ever sent to the browser.
-const env = process.env;
+// Values are trimmed, because a pasted key often carries a stray space or line break.
+const env = Object.fromEntries(Object.entries(process.env).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]));
 
 // Models that the providers have shut down. If one is still set in the environment, the default is used.
 const RETIRED_MODELS = new Set([
