@@ -27,6 +27,11 @@ export default function DeckPage() {
       for (;;) {
         const next = await api.post(`/api/decks/${id}/advance`);
         setDeck(next);
+        // A paused step with a wait time (a free model limit, a short outage) runs again by itself.
+        if (next.status === 'error' && next.autoRetry) {
+          await sleep(next.autoRetry * 1000);
+          continue;
+        }
         if (!['queued', 'running'].includes(next.status)) break;
         if (next.busy) await sleep(4000);
       }
@@ -44,7 +49,7 @@ export default function DeckPage() {
       .then((d) => {
         if (!alive) return;
         setDeck(d);
-        if (['queued', 'running'].includes(d.status)) drive();
+        if (['queued', 'running'].includes(d.status) || (d.status === 'error' && d.autoRetry)) drive();
       })
       .catch((err) => alive && setError(err));
     return () => {
@@ -121,7 +126,13 @@ export default function DeckPage() {
             <span>{deck.activity || 'Working'}</span>
           </div>
         )}
-        {['error', 'failed'].includes(deck.status) && (
+        {deck.status === 'error' && deck.autoRetry > 0 && (
+          <div className="mt-4 flex items-center gap-2 text-sm text-amber-800">
+            <Spinner className="h-4 w-4" />
+            <span>{deck.activity || 'Paused for a moment'}. The agents continue by themselves in {deck.autoRetry} seconds.</span>
+          </div>
+        )}
+        {(deck.status === 'failed' || (deck.status === 'error' && !deck.autoRetry)) && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
             <span>
               {deck.status === 'failed' ? 'This step failed three times, so the agents stopped. ' : 'A step did not finish. '}

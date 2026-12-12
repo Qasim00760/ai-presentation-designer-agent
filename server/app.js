@@ -88,6 +88,7 @@ function deckView(deck) {
     options: deck.options,
     materialLength: (deck.material || '').length,
     activity: s.activity || '',
+    autoRetry: s.autoRetry || 0,
     agents: agentStatus(deck),
     log: s.log || [],
     brief: s.brief || null,

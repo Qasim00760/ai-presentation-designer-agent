@@ -1,6 +1,7 @@
 // Language model access. Groq runs the text work, Gemini is the backup and also reads images.
 import Groq from 'groq-sdk';
 import { GoogleGenAI } from '@google/genai';
+import { jsonrepair } from 'jsonrepair';
 import config from './config.js';
 
 let groq = null;
@@ -15,20 +16,48 @@ export function setTestModel(fn) {
 }
 
 // How hard each agent thinks. The orchestrator gets the most reasoning because every other agent depends on it.
-const EFFORT = { orchestrator: 'high', refinement: 'medium', content: 'medium' };
+const EFFORT = { orchestrator: 'medium', refinement: 'low', content: 'low' };
+
+// Free tiers limit tokens per minute per provider, so the work is spread: the orchestrator
+// reasons on Groq's strongest model, and the other agents start on Gemini. Each falls back to the other.
+const GROQ_FIRST = new Set(['orchestrator']);
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** A short, readable reason for a failed model call, without account details. */
+function reason(provider, err) {
+  const status = err?.status || err?.code;
+  const text = String(err?.message || err);
+  if (status === 429 || /429|rate limit|quota|RESOURCE_EXHAUSTED/i.test(text)) return `${provider} free tier limit reached for now`;
+  if (/JSON/i.test(text)) return `${provider} returned text that was not valid JSON`;
+  return `${provider}: ${text.split('\n')[0].slice(0, 160)}`;
+}
+
+/** Seconds to wait from a rate limit error, when the provider says so and it is short. */
+function retryAfter(err) {
+  const header = Number(err?.headers?.get?.('retry-after') || err?.headers?.['retry-after']);
+  if (header) return header;
+  const m = String(err?.message || '').match(/try again in ([\d.]+)s/i);
+  return m ? Number(m[1]) : 0;
+}
 
 export function parseJson(text) {
   const cleaned = String(text || '')
     .replace(/^\s*```(?:json)?\s*/i, '')
     .replace(/```\s*$/i, '')
     .trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  const body = start >= 0 && end > start ? cleaned.slice(start, end + 1) : cleaned;
   try {
-    return JSON.parse(cleaned);
+    return JSON.parse(body);
   } catch {
-    const start = cleaned.indexOf('{');
-    const end = cleaned.lastIndexOf('}');
-    if (start >= 0 && end > start) return JSON.parse(cleaned.slice(start, end + 1));
-    throw new Error('The model did not return valid JSON');
+    // Models sometimes leave a trailing comma or an unquoted key; repair it rather than fail the step.
+    try {
+      return JSON.parse(jsonrepair(body));
+    } catch {
+      throw new Error('The model did not return valid JSON');
+    }
   }
 }
 
@@ -75,23 +104,33 @@ async function callGemini({ system, user, temperature, images = [], model }) {
  */
 export async function askJson({ role = 'agent', system, user, temperature = 0.4 }) {
   if (testModel) return { data: await testModel({ role, system, user, images: [] }), provider: 'test' };
-  const errors = [];
-  if (groq) {
-    try {
-      return { data: parseJson(await callGroq({ role, system, user, temperature })), provider: 'groq' };
-    } catch (err) {
-      errors.push(`Groq: ${err.message}`);
-    }
-  }
-  if (gemini) {
-    try {
-      return { data: parseJson(await callGemini({ system, user, temperature })), provider: 'gemini' };
-    } catch (err) {
-      errors.push(`Gemini: ${err.message}`);
-    }
-  }
   if (!groq && !gemini) throw new Error('No language model key is set. Add GROQ_API_KEY or GEMINI_API_KEY.');
-  throw new Error(errors.join(' | '));
+  const callers = [];
+  const useGroq = groq && { name: 'Groq', run: () => callGroq({ role, system, user, temperature }) };
+  const useGemini = gemini && { name: 'Gemini', run: () => callGemini({ system, user, temperature }) };
+  if (GROQ_FIRST.has(role)) callers.push(useGroq, useGemini);
+  else callers.push(useGemini, useGroq);
+  const errors = [];
+  for (const caller of callers.filter(Boolean)) {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        return { data: parseJson(await caller.run()), provider: caller.name.toLowerCase() };
+      } catch (err) {
+        const wait = retryAfter(err);
+        // A short wait on a rate limit is cheaper than failing the step.
+        if (attempt === 0 && wait > 0 && wait <= 25) {
+          await sleep(wait * 1000 + 500);
+          continue;
+        }
+        if (attempt === 0 && /valid JSON/.test(err.message)) continue;
+        errors.push(reason(caller.name, err));
+        break;
+      }
+    }
+  }
+  const error = new Error(errors.join('; '));
+  if (errors.every((e) => e.includes('limit reached'))) error.rateLimited = true;
+  throw error;
 }
 
 /**
@@ -108,7 +147,7 @@ export async function askVision({ role = 'agent', system, user, images, temperat
     const text = await callGemini({ system, user, temperature, images, model: config.ai.visionModel });
     return { data: parseJson(text), provider: 'gemini' };
   } catch (err) {
-    return { error: err.message };
+    return { error: reason('Gemini', err) };
   }
 }
 

@@ -40,6 +40,22 @@ export const STAGE_AGENT = {
   done: null,
 };
 
+// What the progress view says while each stage runs.
+const STAGE_ACTIVITY = {
+  plan: 'Reading your request and planning the deck',
+  content: 'Writing the slide by slide draft',
+  content_review: 'Reviewing the draft against the plan',
+  content_revise: 'Revising the draft from the review notes',
+  diagrams: 'Deciding which slides need a diagram',
+  images_plan: 'Deciding which slides need a photo',
+  images: 'Searching and judging photos',
+  assets_review: 'Checking the diagrams and photos',
+  design: 'Laying out every slide on the grid',
+  refine: 'Checking every slide against the design standard',
+  export: 'Building the PowerPoint file',
+  done: '',
+};
+
 const IMAGES_PER_STEP = 3;
 const LEASE_MS = 290_000;
 
@@ -392,23 +408,38 @@ export async function advance(deckId) {
   const stage = deck.stage || 'plan';
   state.stageTimes = state.stageTimes || {};
   state.stageTimes[stage] = state.stageTimes[stage] || { start: new Date().toISOString() };
-  await store.updateDeck(deckId, { status: 'running', state: { ...state, activity: state.activity || 'Starting' } });
+  await store.updateDeck(deckId, { status: 'running', state: { ...state, activity: STAGE_ACTIVITY[stage] || state.activity || 'Starting' } });
   try {
     const step = steps[stage];
     if (!step) throw new Error(`Unknown stage ${stage}`);
     const res = await step({ deck, state, log, files });
     state.stageTimes[stage].end = new Date().toISOString();
     state.errors = 0;
+    state.waits = 0;
+    state.autoRetry = 0;
+    state.activity = STAGE_ACTIVITY[res.next] ?? '';
     const patch = { stage: res.next, state, status: res.next === 'done' ? 'done' : 'running', error: null };
     if (res.title) patch.title = res.title;
     if (res.next === 'done') patch.summary = buildSummary(state);
     const updated = await store.updateDeck(deckId, patch);
     return { deck: updated };
   } catch (err) {
-    state.errors = (state.errors || 0) + 1;
     const agent = STAGE_AGENT[stage] || 'orchestrator';
-    log(agent, `Step failed: ${err.message}`, 'error');
-    const failed = state.errors >= 3;
+    let failed;
+    if (err.rateLimited) {
+      // Free tier limits reset within a minute: wait and run the same step again.
+      state.waits = (state.waits || 0) + 1;
+      state.autoRetry = 30;
+      failed = state.waits > 8;
+      log(agent, 'The free model limit was reached, so the agents pause for 30 seconds and continue.', 'warn');
+    } else {
+      state.errors = (state.errors || 0) + 1;
+      state.autoRetry = state.errors < 3 ? 5 : 0;
+      failed = state.errors >= 3;
+      log(agent, `Step failed: ${err.message}`, 'error');
+    }
+    if (failed) state.autoRetry = 0;
+    state.activity = err.rateLimited ? 'Waiting for the free model limit to reset' : STAGE_ACTIVITY[stage];
     const updated = await store.updateDeck(deckId, { state, status: failed ? 'failed' : 'error', error: err.message });
     return { deck: updated };
   } finally {
