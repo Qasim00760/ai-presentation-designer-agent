@@ -162,5 +162,7 @@ export const WRITING_RULES = [
   'Never use dash punctuation (no em dash, no en dash, no spaced hyphen). Use a comma, a colon or a new sentence.',
   'No emoji, no exclamation marks, no hashtags, no marketing slogans, no filler such as "in today\'s world".',
   'No placeholder text such as TBD, lorem ipsum, [name] or XX.',
+  'Write titles in sentence case: capitalise only the first word and names, for example "Pick accuracy is up" and not "Pick Accuracy Is Up".',
+  'Spell out a short form the first time unless the audience uses it every day, for example "warehouse management system" before "WMS".',
   'Only state facts and numbers that come from the user\'s prompt or material. Never invent statistics, names, dates or quotes.',
 ].join('\n');
