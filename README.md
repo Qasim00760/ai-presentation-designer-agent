@@ -2,6 +2,20 @@
 
 Seven AI agents that turn a prompt and your notes into a finished, professionally designed PowerPoint file. Every text box, photo and diagram in the file is its own editable element.
 
+## Live Demo
+
+https://ai-presentation-designer-agent.vercel.app/
+
+Sample presentations made by the live app from three different prompts:
+
+| Prompt | Theme | Slides | Deck page | File |
+| --- | --- | --- | --- | --- |
+| Funding proposal: solar power for rural schools in Karak | Grove | 9 | [Open](https://ai-presentation-designer-agent.vercel.app/decks/7d5c66cd-61c0-4104-a2a7-21a9bc5637db) | [.pptx](https://tarlhsulxrklvqjvvlcs.supabase.co/storage/v1/object/public/decks/7d5c66cd-61c0-4104-a2a7-21a9bc5637db/export/v4/solar-power-for-rural-schools-in-karak.pptx) |
+| Monthly project update: warehouse management system rollout | Meridian | 9 | [Open](https://ai-presentation-designer-agent.vercel.app/decks/a2df4cf7-f5d6-4adf-aefb-41f34f1e0ac5) | [.pptx](https://tarlhsulxrklvqjvvlcs.supabase.co/storage/v1/object/public/decks/a2df4cf7-f5d6-4adf-aefb-41f34f1e0ac5/export/v4/warehouse-management-system-rollout-update.pptx) |
+| Class lecture: how a neural network learns | Midnight | 9 | [Open](https://ai-presentation-designer-agent.vercel.app/decks/01455555-ef0b-47e2-9af7-0298f1411544) | [.pptx](https://tarlhsulxrklvqjvvlcs.supabase.co/storage/v1/object/public/decks/01455555-ef0b-47e2-9af7-0298f1411544/export/v5/how-neural-networks-learn.pptx) |
+
+Each deck page shows every agent's work: the plan, each draft and review, the diagrams and photos, the quality report and every saved version.
+
 ## Tech Stack
 
 - **Frontend:** React 19, Vite, Tailwind CSS
@@ -14,7 +28,7 @@ Seven AI agents that turn a prompt and your notes into a finished, professionall
 
 ## Getting Started
 
-Requirements: Node.js 20 or newer.
+Requirements: Node.js 22.
 
 ```bash
 git clone https://github.com/Qasim00760/ai-presentation-designer-agent.git
@@ -65,6 +79,20 @@ npm test
 | `GROQ_MODEL`, `GEMINI_MODEL`, `GEMINI_VISION_MODEL` | No | Model overrides |
 | `DAILY_DECKS_PER_VISITOR`, `DAILY_DECKS_TOTAL` | No | Daily limits for the public demo |
 | `MAX_REFINEMENT_PASSES`, `MAX_CONTENT_REVISIONS` | No | Loop limits |
+
+## Screenshots
+
+**New presentation:** describe the talk, add notes, pick a theme.
+
+![New presentation](docs/screenshots/new-presentation.png)
+
+**Agents at work:** each agent's status, the slides and the activity log.
+
+![Agents at work](docs/screenshots/agents-at-work.png)
+
+**Slide preview:** a key numbers slide in the Midnight theme.
+
+![Slide preview](docs/screenshots/slide-preview.png)
 
 ## How it works
 
